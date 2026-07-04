@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il gioco delle doppie</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg, #eef4ff 0%, #f7f9fc 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  h1 { color: #1a2b4a; font-size: 2rem; }
+  .sotto { color: #667; }
+  button {
+    font-family: inherit;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    font-weight: 700;
+    color: #fff;
+    background: #2563eb;
+    font-size: 1.3rem;
+    padding: 16px 28px;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { background: #cbd5e1; cursor: default; transform: none; }
+  .livello {
+    min-width: 300px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    font-size: 1.15rem;
+    padding: 18px 22px;
+  }
+  .livello small { font-weight: 400; opacity: .85; font-size: .85rem; }
+  .schermo { display: flex; flex-direction: column; align-items: center; gap: 22px; width: 100%; max-width: 520px; }
+  .nascosto { display: none !important; }
+  .progresso { color: #556; font-size: 1.05rem; }
+  #btnAudio { background: #7c3aed; font-size: 2.2rem; padding: 20px 40px; border-radius: 50%; }
+  .template { font-size: 3.2rem; font-weight: 800; color: #1a2b4a; letter-spacing: 3px; }
+  .risposte { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .risposte button { font-size: 1.7rem; padding: 20px 34px; min-width: 140px; background: #0f766e; flex: 1; max-width: 230px; }
+  .risposte button.giusta { background: #16a34a; }
+  .risposte button.sbagliata { background: #dc2626; }
+  #feedback { font-size: 1.3rem; min-height: 1.6em; font-weight: 700; }
+  #feedback.ok { color: #16a34a; }
+  #feedback.no { color: #dc2626; }
+  input[type="text"] {
+    font-size: 1.8rem; text-align: center; padding: 14px;
+    border: 3px solid #94a3b8; border-radius: 14px; width: 100%; max-width: 340px;
+    font-family: inherit;
+  }
+  input[type="text"]:focus { outline: none; border-color: #2563eb; }
+  .regola {
+    background: #fef9c3;
+    border: 2px solid #facc15;
+    color: #713f12;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    max-width: 460px;
+    font-weight: 600;
+  }
+  .fine-titolo { font-size: 2.6rem; }
+  .stelle { font-size: 2rem; letter-spacing: 6px; }
+  .link-menu { background: #64748b; font-size: 1rem; padding: 10px 18px; }
+</style>
+</head>
+<body>
+
+<!-- ===== MENU ===== -->
+<div id="menu" class="schermo">
+  <h1>🔤 Il gioco delle doppie</h1>
+  <p class="sotto">Supera un livello con almeno <b>8 su 10</b> per sbloccare il prossimo!</p>
+  <button class="livello" data-liv="1"><span>1️⃣ Ascolta e scegli</span><small id="best1"></small></button>
+  <button class="livello" data-liv="2"><span>2️⃣ Completa la parola</span><small id="best2"></small></button>
+  <button class="livello" data-liv="3"><span>3️⃣ Scrivi la parola</span><small id="best3"></small></button>
+  <button class="livello" data-liv="4"><span>4️⃣ Parole lunghe: completa</span><small id="best4"></small></button>
+  <button class="livello" data-liv="5"><span>5️⃣ Parole lunghe: scrivi</span><small id="best5"></small></button>
+</div>
+
+<!-- ===== GIOCO ===== -->
+<div id="gioco" class="schermo nascosto">
+  <div class="progresso">Domanda <span id="num"></span> di <span id="tot"></span> — punti: <span id="punti">0</span></div>
+  <button id="btnAudio" title="Riascolta">🔊</button>
+  <div class="template" id="template"></div>
+  <div class="risposte" id="risposte"></div>
+  <div id="zonaScrivi" class="nascosto" style="display:flex;flex-direction:column;gap:14px;align-items:center;width:100%">
+    <input type="text" id="campo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="scrivi qui...">
+    <button id="btnVerifica">Controlla</button>
+  </div>
+  <div id="feedback"></div>
+  <div id="regola" class="regola nascosto"></div>
+  <button id="btnAvanti" class="nascosto">Avanti →</button>
+  <button class="link-menu" id="btnEsci">← torna al menu</button>
+</div>
+
+<!-- ===== FINE ===== -->
+<div id="fine" class="schermo nascosto">
+  <div class="fine-titolo" id="fineEmoji"></div>
+  <h1 id="fineTitolo"></h1>
+  <div class="stelle" id="fineStelle"></div>
+  <p class="sotto" id="fineMsg"></p>
+  <button id="btnRigioca">🔁 Gioca ancora</button>
+  <button class="link-menu" id="btnMenuFine">← torna al menu</button>
+</div>
+
+<script src="parole.js"></script>
+<script>
+const DOMANDE_PER_PARTITA = 10;
+const SOGLIA_SBLOCCO = 8;
+
+const $ = id => document.getElementById(id);
+let sbloccati = JSON.parse(localStorage.getItem("gioco_sbloccati") || "[1]");
+let record = JSON.parse(localStorage.getItem("gioco_record") || "{}");
+
+let livello = 1;
+let coda = [];        // domande rimaste (coppie [singola, doppia, target])
+let numDomanda = 0;
+let punti = 0;
+let targetCorrente = null;
+let coppiaCorrente = null;
+let primoTentativo = true;
+let bloccato = false; // evita doppi clic durante il feedback
+
+// ---- suoni giusto/sbagliato ----
+const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+function suono(ok) {
+  const o = ctxAudio.createOscillator();
+  const g = ctxAudio.createGain();
+  o.connect(g); g.connect(ctxAudio.destination);
+  o.frequency.value = ok ? 660 : 180;
+  o.type = ok ? "sine" : "square";
+  g.gain.setValueAtTime(0.15, ctxAudio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + 0.35);
+  o.start(); o.stop(ctxAudio.currentTime + 0.35);
+  if (ok) { o.frequency.setValueAtTime(880, ctxAudio.currentTime + 0.12); }
+}
+
+// ---- utilità ----
+function mescola(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Trova la lettera doppia e crea il template con il buco: palla -> ["pa_a", "l"]
+function templateCoppia(singola, doppia) {
+  let i = 0;
+  while (i < singola.length && singola[i] === doppia[i]) i++;
+  const lettera = doppia[i];
+  // nella singola la lettera compare una volta (posizione i-1), nella doppia due (i-1, i)
+  const buco = singola.slice(0, i - 1) + "_" + singola.slice(i);
+  return [buco, lettera];
+}
+
+function suonaParola(parola) {
+  new Audio("audio/" + parola + ".webm").play().catch(() => {
+    $("feedback").textContent = "⚠️ Audio non trovato: " + parola;
+  });
+}
+
+// ---- menu ----
+function mostraMenu() {
+  $("gioco").classList.add("nascosto");
+  $("fine").classList.add("nascosto");
+  $("menu").classList.remove("nascosto");
+  document.querySelectorAll(".livello").forEach(btn => {
+    const liv = parseInt(btn.dataset.liv);
+    const aperto = sbloccati.includes(liv);
+    btn.disabled = !aperto;
+    const span = btn.querySelector("span");
+    span.textContent = (aperto ? "" : "🔒 ") + span.textContent.replace("🔒 ", "");
+    $("best" + liv).textContent = record[liv] !== undefined ? "record: " + record[liv] + "/10" : "";
+  });
+}
+
+document.querySelectorAll(".livello").forEach(btn => {
+  btn.onclick = () => iniziaPartita(parseInt(btn.dataset.liv));
+});
+
+// ---- partita ----
+// "l" -> "ll", "tt" -> "t", "cq" -> "q": la versione sbagliata del pezzo
+function alterna(c) {
+  if (c === "cq") return "q";
+  return c.length === 1 ? c + c : c[0];
+}
+
+function iniziaPartita(liv) {
+  livello = liv;
+  punti = 0;
+  numDomanda = 0;
+  if (liv <= 3) {
+    coda = mescola(COPPIE).slice(0, DOMANDE_PER_PARTITA).map(c => {
+      const target = Math.random() < 0.5 ? c[0] : c[1];
+      return { singola: c[0], doppia: c[1], target };
+    });
+  } else {
+    coda = mescola(LUNGHE).slice(0, DOMANDE_PER_PARTITA).map(x => {
+      return { lunga: x, target: x.t.replace(/[()]/g, "") };
+    });
+  }
+  $("menu").classList.add("nascosto");
+  $("fine").classList.add("nascosto");
+  $("gioco").classList.remove("nascosto");
+  $("tot").textContent = DOMANDE_PER_PARTITA;
+  prossimaDomanda();
+}
+
+function prossimaDomanda() {
+  if (coda.length === 0) { finePartita(); return; }
+  const d = coda.shift();
+  coppiaCorrente = d;
+  targetCorrente = d.target;
+  primoTentativo = d.primoTentativo !== false;
+  if (primoTentativo) numDomanda++;
+  bloccato = false;
+
+  $("num").textContent = Math.min(numDomanda, DOMANDE_PER_PARTITA);
+  $("punti").textContent = punti;
+  $("feedback").textContent = "";
+  $("feedback").className = "";
+  $("risposte").innerHTML = "";
+  $("template").textContent = "";
+  $("zonaScrivi").classList.add("nascosto");
+  $("regola").classList.add("nascosto");
+  $("btnAvanti").classList.add("nascosto");
+
+  if (livello === 1) {
+    // due parole scritte, scegli quella che senti
+    mescola([d.singola, d.doppia]).forEach(p => {
+      const b = document.createElement("button");
+      b.textContent = p;
+      b.onclick = () => rispondi(p === targetCorrente, b, targetCorrente);
+      $("risposte").appendChild(b);
+    });
+  } else if (livello === 2) {
+    // template con buco, scegli lettera singola o doppia
+    const [buco, lettera] = templateCoppia(d.singola, d.doppia);
+    $("template").textContent = buco;
+    const giusta = targetCorrente === d.doppia ? lettera + lettera : lettera;
+    mescola([lettera, lettera + lettera]).forEach(l => {
+      const b = document.createElement("button");
+      b.textContent = l;
+      b.onclick = () => rispondi(l === giusta, b, targetCorrente);
+      $("risposte").appendChild(b);
+    });
+  } else if (livello === 4) {
+    // parola lunga con un buco: scegli il pezzo giusto
+    const pezzi = [...d.lunga.t.matchAll(/\(([^)]+)\)/g)].map(m => m[1]);
+    const quale = Math.floor(Math.random() * pezzi.length);
+    let i = -1;
+    $("template").textContent = d.lunga.t.replace(/\(([^)]+)\)/g, (m, c) => {
+      i++;
+      return i === quale ? "_" : c;
+    });
+    const giusta = pezzi[quale];
+    mescola([giusta, alterna(giusta)]).forEach(l => {
+      const b = document.createElement("button");
+      b.textContent = l;
+      b.onclick = () => rispondi(l === giusta, b, targetCorrente);
+      $("risposte").appendChild(b);
+    });
+  } else {
+    // livelli 3 e 5: scrivi la parola
+    $("zonaScrivi").classList.remove("nascosto");
+    $("campo").value = "";
+    $("campo").focus();
+  }
+
+  setTimeout(() => suonaParola(targetCorrente), 300);
+}
+
+function rispondi(giusta, bottone, soluzione) {
+  if (bloccato) return;
+  bloccato = true;
+  suono(giusta);
+  if (bottone) bottone.classList.add(giusta ? "giusta" : "sbagliata");
+
+  if (giusta) {
+    if (primoTentativo) punti++;
+    $("punti").textContent = punti;
+    $("feedback").textContent = "Bravo! ✔";
+    $("feedback").className = "ok";
+  } else {
+    $("feedback").textContent = "Si scrive: " + soluzione;
+    $("feedback").className = "no";
+    suonaParola(soluzione);
+    // la parola torna in coda, ma non vale più il punto
+    coda.push({ ...coppiaCorrente, primoTentativo: false });
+  }
+
+  // livelli 4-5: mostra la regola (se c'è) e aspetta "Avanti",
+  // così c'è il tempo di leggerla con calma
+  if (livello >= 4) {
+    const regola = coppiaCorrente.lunga && coppiaCorrente.lunga.r;
+    if (regola) {
+      $("regola").textContent = regola;
+      $("regola").classList.remove("nascosto");
+    }
+    $("btnAvanti").classList.remove("nascosto");
+  } else {
+    setTimeout(prossimaDomanda, giusta ? 900 : 2200);
+  }
+}
+
+$("btnAvanti").onclick = prossimaDomanda;
+
+$("btnVerifica").onclick = () => {
+  const scritto = $("campo").value.trim().toLowerCase();
+  if (!scritto) return;
+  rispondi(scritto === targetCorrente, null, targetCorrente);
+};
+$("campo").addEventListener("keydown", e => { if (e.key === "Enter") $("btnVerifica").click(); });
+
+$("btnAudio").onclick = () => suonaParola(targetCorrente);
+$("btnEsci").onclick = mostraMenu;
+
+// ---- fine partita ----
+function finePartita() {
+  $("gioco").classList.add("nascosto");
+  $("fine").classList.remove("nascosto");
+
+  if (record[livello] === undefined || punti > record[livello]) {
+    record[livello] = punti;
+    localStorage.setItem("gioco_record", JSON.stringify(record));
+  }
+
+  const superato = punti >= SOGLIA_SBLOCCO;
+  const stelle = punti >= 10 ? 3 : punti >= 8 ? 2 : punti >= 6 ? 1 : 0;
+  $("fineStelle").textContent = "⭐".repeat(stelle) + "☆".repeat(3 - stelle);
+  $("fineEmoji").textContent = superato ? "🎉" : "💪";
+  $("fineTitolo").textContent = punti + " su 10";
+
+  if (superato && livello < 5 && !sbloccati.includes(livello + 1)) {
+    sbloccati.push(livello + 1);
+    localStorage.setItem("gioco_sbloccati", JSON.stringify(sbloccati));
+    $("fineMsg").textContent = "Hai sbloccato il livello " + (livello + 1) + "! 🔓";
+  } else if (superato) {
+    $("fineMsg").textContent = "Livello superato!";
+  } else {
+    $("fineMsg").textContent = "Ti servono 8 punti per sbloccare il prossimo livello. Riprova!";
+  }
+}
+
+$("btnRigioca").onclick = () => iniziaPartita(livello);
+$("btnMenuFine").onclick = mostraMenu;
+
+mostraMenu();
+</script>
+</body>
+</html>

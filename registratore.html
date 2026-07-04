@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registratore parole — Doppie</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 24px;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .progresso { font-size: 1.1rem; color: #556; }
+  .parola {
+    font-size: 4rem;
+    font-weight: 800;
+    color: #1a2b4a;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+  .stato { font-size: 1.1rem; color: #667; min-height: 1.5em; text-align: center; }
+  button {
+    font-size: 1.4rem;
+    padding: 18px 36px;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    font-weight: 700;
+    color: #fff;
+    background: #2563eb;
+    min-width: 240px;
+  }
+  button:active { transform: scale(0.97); }
+  button.rosso { background: #dc2626; }
+  button.verde { background: #16a34a; }
+  button.grigio { background: #64748b; }
+  button:disabled { background: #cbd5e1; cursor: default; }
+  .riga { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .riga button { min-width: 150px; font-size: 1.1rem; padding: 14px 20px; }
+  .nav { display: flex; gap: 12px; }
+  .nav button { min-width: 90px; font-size: 1rem; padding: 10px 16px; background: #94a3b8; }
+  #setup { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+  #setup p { color: #445; max-width: 420px; line-height: 1.5; }
+  .nascosto { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <h1 style="color:#1a2b4a">🎤 Registratore parole</h1>
+  <p>Prima di iniziare scegli la cartella <b>app-doppie</b> sul Desktop: gli audio verranno salvati lì dentro automaticamente, già col nome giusto.</p>
+  <button id="btnCartella">📁 Scegli la cartella</button>
+</div>
+
+<div id="studio" class="nascosto" style="display:flex; flex-direction:column; align-items:center; gap:24px;">
+  <div class="progresso"><span id="pos"></span> — parole fatte: <span id="fatte">0</span></div>
+  <div class="parola" id="parola"></div>
+  <div class="stato" id="stato">Premi Registra e di' la parola</div>
+
+  <button id="btnRec">🎤 Registra</button>
+
+  <div class="riga nascosto" id="revisione">
+    <button class="grigio" id="btnAscolta">▶ Riascolta</button>
+    <button class="rosso" id="btnRifai">🔁 Rifai</button>
+    <button class="verde" id="btnOk">✅ Va bene, avanti</button>
+  </div>
+
+  <div class="nav">
+    <button id="btnPrec">← indietro</button>
+    <button id="btnSucc">avanti →</button>
+  </div>
+</div>
+
+<script src="parole.js"></script>
+<script>
+let cartellaAudio = null;
+let indice = parseInt(localStorage.getItem("doppie_indice") || "0");
+let salvate = JSON.parse(localStorage.getItem("doppie_salvate") || "[]");
+let recorder = null;
+let flusso = null; // microfono aperto una volta sola per tutta la sessione
+let pezzi = [];
+let ultimoBlob = null;
+let urlAudio = null;
+
+const $ = id => document.getElementById(id);
+
+$("btnCartella").onclick = async () => {
+  if (!window.showDirectoryPicker) {
+    alert("Questo browser non supporta il salvataggio diretto. Usa Edge o Chrome.");
+    return;
+  }
+  try {
+    const base = await window.showDirectoryPicker({ mode: "readwrite" });
+    cartellaAudio = await base.getDirectoryHandle("audio", { create: true });
+    // chiediamo il microfono subito, una volta sola, e lo teniamo
+    // aperto per tutta la sessione: niente più richieste a ogni parola
+    flusso = await navigator.mediaDevices.getUserMedia({ audio: true });
+    $("setup").classList.add("nascosto");
+    $("studio").classList.remove("nascosto");
+    mostra();
+  } catch (e) { /* annullato dall'utente */ }
+};
+
+function mostra() {
+  if (indice < 0) indice = 0;
+  if (indice >= PAROLE.length) indice = PAROLE.length - 1;
+  localStorage.setItem("doppie_indice", indice);
+  $("parola").textContent = PAROLE[indice];
+  $("pos").textContent = (indice + 1) + " / " + PAROLE.length;
+  $("fatte").textContent = salvate.length;
+  const giaFatta = salvate.includes(PAROLE[indice]);
+  $("stato").textContent = giaFatta
+    ? "✅ Già registrata — puoi rifarla o andare avanti"
+    : "Premi Registra e di' la parola";
+  $("revisione").classList.add("nascosto");
+  $("btnRec").classList.remove("nascosto");
+  $("btnRec").textContent = "🎤 Registra";
+  $("btnRec").classList.remove("rosso");
+}
+
+$("btnRec").onclick = async () => {
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    return;
+  }
+  try {
+    if (!flusso || !flusso.active) {
+      flusso = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+    pezzi = [];
+    recorder = new MediaRecorder(flusso, { mimeType: "audio/webm" });
+    recorder.ondataavailable = e => pezzi.push(e.data);
+    recorder.onstop = () => {
+      ultimoBlob = new Blob(pezzi, { type: "audio/webm" });
+      if (urlAudio) URL.revokeObjectURL(urlAudio);
+      urlAudio = URL.createObjectURL(ultimoBlob);
+      $("btnRec").classList.add("nascosto");
+      $("revisione").classList.remove("nascosto");
+      $("stato").textContent = "Riascolta per controllare";
+      new Audio(urlAudio).play();
+    };
+    recorder.start();
+    $("btnRec").textContent = "⏹ Stop";
+    $("btnRec").classList.add("rosso");
+    $("stato").textContent = "Sto registrando... di' la parola e premi Stop";
+  } catch (e) {
+    $("stato").textContent = "⚠️ Microfono non disponibile: " + e.message;
+  }
+};
+
+$("btnAscolta").onclick = () => { if (urlAudio) new Audio(urlAudio).play(); };
+
+$("btnRifai").onclick = () => mostra();
+
+$("btnOk").onclick = async () => {
+  const parola = PAROLE[indice];
+  try {
+    const file = await cartellaAudio.getFileHandle(parola + ".webm", { create: true });
+    const scrittura = await file.createWritable();
+    await scrittura.write(ultimoBlob);
+    await scrittura.close();
+    if (!salvate.includes(parola)) salvate.push(parola);
+    localStorage.setItem("doppie_salvate", JSON.stringify(salvate));
+    if (indice < PAROLE.length - 1) {
+      indice++;
+      mostra();
+    } else {
+      $("parola").textContent = "🎉 Finito!";
+      $("stato").textContent = "Tutte le parole sono registrate.";
+      $("btnRec").classList.add("nascosto");
+      $("revisione").classList.add("nascosto");
+      $("fatte").textContent = salvate.length;
+    }
+  } catch (e) {
+    $("stato").textContent = "⚠️ Errore nel salvataggio: " + e.message;
+  }
+};
+
+$("btnPrec").onclick = () => { indice--; mostra(); };
+$("btnSucc").onclick = () => { indice++; mostra(); };
+</script>
+</body>
+</html>
