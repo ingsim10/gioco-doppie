@@ -93,6 +93,8 @@
   <button class="livello" data-liv="3"><span>3️⃣ Scrivi la parola</span><small id="best3"></small></button>
   <button class="livello" data-liv="4"><span>4️⃣ Parole lunghe: completa</span><small id="best4"></small></button>
   <button class="livello" data-liv="5"><span>5️⃣ Parole lunghe: scrivi</span><small id="best5"></small></button>
+  <button class="livello" data-liv="6"><span>6️⃣ Trappole: completa</span><small id="best6"></small></button>
+  <button class="livello" data-liv="7"><span>7️⃣ Trappole: scrivi</span><small id="best7"></small></button>
 </div>
 
 <!-- ===== GIOCO ===== -->
@@ -215,7 +217,8 @@ function iniziaPartita(liv) {
       return { singola: c[0], doppia: c[1], target };
     });
   } else {
-    coda = mescola(LUNGHE).slice(0, DOMANDE_PER_PARTITA).map(x => {
+    const lista = liv <= 5 ? LUNGHE : TRAPPOLE;
+    coda = mescola(lista).slice(0, DOMANDE_PER_PARTITA).map(x => {
       return { lunga: x, target: x.t.replace(/[()]/g, "") };
     });
   }
@@ -264,7 +267,7 @@ function prossimaDomanda() {
       b.onclick = () => rispondi(l === giusta, b, targetCorrente);
       $("risposte").appendChild(b);
     });
-  } else if (livello === 4) {
+  } else if (livello === 4 || livello === 6) {
     // parola lunga con un buco: scegli il pezzo giusto
     const pezzi = [...d.lunga.t.matchAll(/\(([^)]+)\)/g)].map(m => m[1]);
     const quale = Math.floor(Math.random() * pezzi.length);
@@ -281,7 +284,7 @@ function prossimaDomanda() {
       $("risposte").appendChild(b);
     });
   } else {
-    // livelli 3 e 5: scrivi la parola
+    // livelli 3, 5 e 7: scrivi la parola
     $("zonaScrivi").classList.remove("nascosto");
     $("campo").value = "";
     $("campo").focus();
@@ -351,7 +354,7 @@ function finePartita() {
   $("fineEmoji").textContent = superato ? "🎉" : "💪";
   $("fineTitolo").textContent = punti + " su 10";
 
-  if (superato && livello < 5 && !sbloccati.includes(livello + 1)) {
+  if (superato && livello < 7 && !sbloccati.includes(livello + 1)) {
     sbloccati.push(livello + 1);
     localStorage.setItem("gioco_sbloccati", JSON.stringify(sbloccati));
     $("fineMsg").textContent = "Hai sbloccato il livello " + (livello + 1) + "! 🔓";

@@ -56,7 +56,7 @@
 
 <div id="setup">
   <h1 style="color:#1a2b4a">🎤 Registratore parole</h1>
-  <p>Prima di iniziare scegli la cartella <b>app-doppie</b> sul Desktop: gli audio verranno salvati lì dentro automaticamente, già col nome giusto.</p>
+  <p>Prima di iniziare scegli la cartella <b>app-doppie</b> (Desktop → Claude Spazio di lavoro → app-doppie): gli audio verranno salvati lì dentro automaticamente, già col nome giusto.</p>
   <button id="btnCartella">📁 Scegli la cartella</button>
 </div>
 
@@ -76,6 +76,7 @@
   <div class="nav">
     <button id="btnPrec">← indietro</button>
     <button id="btnSucc">avanti →</button>
+    <button id="btnDaFare">⏭ da fare</button>
   </div>
 </div>
 
@@ -100,14 +101,32 @@ $("btnCartella").onclick = async () => {
   try {
     const base = await window.showDirectoryPicker({ mode: "readwrite" });
     cartellaAudio = await base.getDirectoryHandle("audio", { create: true });
+    // le parole già fatte si leggono dai file veri nella cartella,
+    // così funziona anche cambiando browser o PC
+    salvate = [];
+    for await (const f of cartellaAudio.values()) {
+      if (f.name.endsWith(".webm")) salvate.push(f.name.slice(0, -5));
+    }
+    localStorage.setItem("doppie_salvate", JSON.stringify(salvate));
     // chiediamo il microfono subito, una volta sola, e lo teniamo
     // aperto per tutta la sessione: niente più richieste a ogni parola
     flusso = await navigator.mediaDevices.getUserMedia({ audio: true });
     $("setup").classList.add("nascosto");
     $("studio").classList.remove("nascosto");
+    const daFare = prossimaDaFare(0);
+    if (daFare !== -1) indice = daFare;
     mostra();
   } catch (e) { /* annullato dall'utente */ }
 };
+
+// prima parola senza audio, cercando da "da" in poi (con giro completo)
+function prossimaDaFare(da) {
+  for (let k = 0; k < PAROLE.length; k++) {
+    const i = (da + k) % PAROLE.length;
+    if (!salvate.includes(PAROLE[i])) return i;
+  }
+  return -1;
+}
 
 function mostra() {
   if (indice < 0) indice = 0;
@@ -169,8 +188,9 @@ $("btnOk").onclick = async () => {
     await scrittura.close();
     if (!salvate.includes(parola)) salvate.push(parola);
     localStorage.setItem("doppie_salvate", JSON.stringify(salvate));
-    if (indice < PAROLE.length - 1) {
-      indice++;
+    const prossima = prossimaDaFare(indice + 1);
+    if (prossima !== -1) {
+      indice = prossima;
       mostra();
     } else {
       $("parola").textContent = "🎉 Finito!";
@@ -186,6 +206,11 @@ $("btnOk").onclick = async () => {
 
 $("btnPrec").onclick = () => { indice--; mostra(); };
 $("btnSucc").onclick = () => { indice++; mostra(); };
+$("btnDaFare").onclick = () => {
+  const i = prossimaDaFare(indice + 1);
+  if (i !== -1) { indice = i; mostra(); }
+  else $("stato").textContent = "✅ Tutte le parole sono registrate!";
+};
 </script>
 </body>
 </html>

@@ -22,6 +22,15 @@ const COPPIE = [
   ["sano", "sanno"],
   ["note", "notte"],
   ["belo", "bello"],
+  // --- coppie più difficili (aggiunte dopo i primi 5 livelli) ---
+  ["pena", "penna"],
+  ["nono", "nonno"],
+  ["tono", "tonno"],
+  ["cane", "canne"],
+  ["pani", "panni"],
+  ["bruto", "brutto"],
+  ["vano", "vanno"],
+  ["rene", "renne"],
 ];
 
 // ---- Regole mostrate sotto l'esercizio nei livelli 4 e 5 ----
@@ -29,6 +38,10 @@ const R_ZIONE = "💡 Davanti a -IONE la Z non raddoppia mai: -ZIONE si scrive c
 const R_CQU = "💡 ACQUA e le sue parole amiche si scrivono con CQU";
 const R_AGGIO = "💡 Le parole in -AGGIO, -EGGIO e -IGGIO vogliono due G";
 const R_TRAPPOLA = "⚠️ Parola trappola: si sente forte, ma la doppia NON c'è!";
+const R_RADDOPPIA = "💡 Parole incollate: sopra+tutto, da+vero, a+pena... la lettera raddoppia!";
+const R_BILE = "💡 Le parole in -ABILE e -IBILE vogliono una B sola";
+const R_ZIA = "💡 Davanti a IA, IE, IO la Z resta sola: grazie, polizia, silenzio, spazio";
+const R_QQ = "🤯 SOQQUADRO è l'unica parola italiana con due Q!";
 
 // Parole lunghe per i livelli avanzati.
 // Le parentesi segnano il punto dell'esercizio: dentro c'è la
@@ -86,6 +99,30 @@ const LUNGHE = [
   { t: "saba(t)o", r: R_TRAPPOLA },
 ];
 
+// Parole trappola per i livelli 6 e 7: gli errori più classici
+// (stesso formato di LUNGHE)
+const TRAPPOLE = [
+  { t: "sopra(tt)utto", r: R_RADDOPPIA },
+  { t: "da(vv)ero", r: R_RADDOPPIA },
+  { t: "a(pp)ena", r: R_RADDOPPIA },
+  { t: "ma(cc)hina" },
+  { t: "o(c)eano", r: R_TRAPPOLA },
+  { t: "a(b)itare", r: R_TRAPPOLA },
+  { t: "de(b)ole", r: R_TRAPPOLA },
+  { t: "ru(b)ine(tt)o", r: R_TRAPPOLA },
+  { t: "cu(c)ina", r: R_TRAPPOLA },
+  { t: "gra(z)ie", r: R_ZIA },
+  { t: "poli(z)ia", r: R_ZIA },
+  { t: "silen(z)io", r: R_ZIA },
+  { t: "spa(z)io", r: R_ZIA },
+  { t: "possi(b)ile", r: R_BILE },
+  { t: "te(rr)i(b)ile", r: R_BILE },
+  { t: "incredi(b)ile", r: R_BILE },
+  { t: "a(cq)uerello", r: R_CQU },
+  { t: "so(qq)uadro", r: R_QQ },
+];
+
 // Lista piatta di tutte le parole da registrare
 const PAROLE_LUNGHE = LUNGHE.map(x => x.t.replace(/[()]/g, ""));
-const PAROLE = COPPIE.flat().concat(PAROLE_LUNGHE);
+const PAROLE_TRAPPOLE = TRAPPOLE.map(x => x.t.replace(/[()]/g, ""));
+const PAROLE = COPPIE.flat().concat(PAROLE_LUNGHE).concat(PAROLE_TRAPPOLE);
