@@ -122,6 +122,56 @@ const TRAPPOLE = [
   { t: "so(qq)uadro", r: R_QQ },
 ];
 
+// ---- Regole usate solo dalle parole del quaderno ----
+const R_H = "💡 HO, HAI, HA vengono dal verbo avere: vogliono la H";
+const R_ACCENTO = "💡 Se la voce cade sull'ultima lettera ci vuole l'accento: succederà, diventerà, finché";
+
+// Parole del quaderno e del foglietto di Andrea (01/11/2026): si sceglie
+// quella scritta giusta. g = giusta, s = sbagliate, r = regola (se c'è).
+// Dove la sbagliata esiste davvero (capello, cechi) o la parola da sola
+// non basta (ha/a), c'è un pezzo di frase.
+// Ancora senza voce: quando si registrano, vanno aggiunte a PAROLE qui sotto.
+const QUADERNO = [
+  // --- dal foglietto ---
+  { g: "esattamente", s: ["esatamente", "essattamente"] },
+  { g: "succederà", s: ["sussederà", "sucederà"], r: R_ACCENTO },
+  { g: "festeggiare", s: ["festegiare", "festeggare"] },
+  { g: "attaccano", s: ["attacano", "atacano"] },
+  { g: "battaglia", s: ["bataglia", "battalia"] },
+  { g: "costretti", s: ["costreti", "cosstretti"] },
+  { g: "fuggire", s: ["fugire", "fuggiere"] },
+  { g: "arrivare", s: ["arivare", "arrivarre"] },
+  { g: "esplorare", s: ["esprorale", "esplorrare"] },
+  { g: "offrire", s: ["ofrire", "offrirre"] },
+  { g: "rischiare", s: ["risciare", "rischare"] },
+  { g: "davvero", s: ["davero", "daverro"], r: R_RADDOPPIA },
+  { g: "obiettivi", s: ["obietivi", "obbietivi"] },
+  // --- dal quaderno: corrette in rosso ---
+  { g: "arrivati", s: ["arivati", "arrivatti"] },
+  { g: "indossa", s: ["indosa", "inndossa"] },
+  { g: "scatola", s: ["scattola", "scatolla"] },
+  { g: "biscottini", s: ["biscotini", "bisscottini"] },
+  { g: "pipistrelli", s: ["pippistrelli", "pipistreli"] },
+  { g: "pipistrelli ciechi", s: ["pipistrelli cechi", "pipistrelli cieci"] },
+  { g: "organizzare", s: ["organizare", "organnizzare"] },
+  { g: "prezzemolo", s: ["prezemollo", "prezemolo"] },
+  { g: "diventerà", s: ["diventera", "divendera"], r: R_ACCENTO },
+  { g: "finché", s: ["finche", "finchè"], r: R_ACCENTO },
+  { g: "improvviso", s: ["improviso", "improvvisso"] },
+  // --- dal quaderno: scritte in verde ---
+  { g: "ha deciso", s: ["a deciso", "ah deciso"], r: R_H },
+  { g: "ho invitato", s: ["o invitato", "oh invitato"], r: R_H },
+  { g: "l'hai vista", s: ["lai vista", "l'ai vista"], r: R_H },
+  { g: "felice", s: ["fellice", "felicie"] },
+  { g: "cucinare", s: ["cuccinare", "cucinarre"] },
+  { g: "liquido", s: ["licuido", "liquiddo"] },
+  { g: "qualcuno", s: ["cualcuno", "qualcunno"] },
+  { g: "ragno", s: ["ragnio", "rangno"] },
+  { g: "cappello a punta", s: ["capello a punta", "capelo a punta"] },
+  { g: "streghetta", s: ["stregetta", "stregheta"] },
+  { g: "c'erano", s: ["cerano", "c'errano"] },
+];
+
 // Lista piatta di tutte le parole da registrare
 const PAROLE_LUNGHE = LUNGHE.map(x => x.t.replace(/[()]/g, ""));
 const PAROLE_TRAPPOLE = TRAPPOLE.map(x => x.t.replace(/[()]/g, ""));

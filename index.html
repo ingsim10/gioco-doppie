@@ -55,6 +55,9 @@
   .template { font-size: 3.2rem; font-weight: 800; color: #1a2b4a; letter-spacing: 3px; }
   .risposte { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; }
   .risposte button { font-size: 1.7rem; padding: 20px 34px; min-width: 140px; background: #0f766e; flex: 1; max-width: 230px; }
+  .risposte.colonna { flex-direction: column; align-items: center; }
+  .risposte.colonna button { flex: none; width: 100%; max-width: 420px; font-size: 1.5rem; padding: 18px 16px; }
+  .consegna { color: #1a2b4a; font-size: 1.4rem; font-weight: 700; }
   .risposte button.giusta { background: #16a34a; }
   .risposte button.sbagliata { background: #dc2626; }
   #feedback { font-size: 1.3rem; min-height: 1.6em; font-weight: 700; }
@@ -88,6 +91,7 @@
 <div id="menu" class="schermo">
   <h1>🔤 Il gioco delle doppie</h1>
   <p class="sotto">Supera un livello con almeno <b>8 su 10</b> per sbloccare il prossimo!</p>
+  <button class="livello" data-liv="8"><span>📝 Le parole del quaderno</span><small id="best8"></small></button>
   <button class="livello" data-liv="1"><span>1️⃣ Ascolta e scegli</span><small id="best1"></small></button>
   <button class="livello" data-liv="2"><span>2️⃣ Completa la parola</span><small id="best2"></small></button>
   <button class="livello" data-liv="3"><span>3️⃣ Scrivi la parola</span><small id="best3"></small></button>
@@ -101,6 +105,7 @@
 <div id="gioco" class="schermo nascosto">
   <div class="progresso">Domanda <span id="num"></span> di <span id="tot"></span> — punti: <span id="punti">0</span></div>
   <button id="btnAudio" title="Riascolta">🔊</button>
+  <div class="consegna nascosto" id="consegna">Qual è quella scritta giusta?</div>
   <div class="template" id="template"></div>
   <div class="risposte" id="risposte"></div>
   <div id="zonaScrivi" class="nascosto" style="display:flex;flex-direction:column;gap:14px;align-items:center;width:100%">
@@ -127,6 +132,8 @@
 <script>
 const DOMANDE_PER_PARTITA = 10;
 const SOGLIA_SBLOCCO = 8;
+// Sempre aperto e fuori dalla catena degli sblocchi. Per ora senza voce.
+const LIV_QUADERNO = 8;
 
 const $ = id => document.getElementById(id);
 let sbloccati = JSON.parse(localStorage.getItem("gioco_sbloccati") || "[1]");
@@ -188,7 +195,7 @@ function mostraMenu() {
   $("menu").classList.remove("nascosto");
   document.querySelectorAll(".livello").forEach(btn => {
     const liv = parseInt(btn.dataset.liv);
-    const aperto = sbloccati.includes(liv);
+    const aperto = liv === LIV_QUADERNO || sbloccati.includes(liv);
     btn.disabled = !aperto;
     const span = btn.querySelector("span");
     span.textContent = (aperto ? "" : "🔒 ") + span.textContent.replace("🔒 ", "");
@@ -211,7 +218,15 @@ function iniziaPartita(liv) {
   livello = liv;
   punti = 0;
   numDomanda = 0;
-  if (liv <= 3) {
+  const quaderno = liv === LIV_QUADERNO;
+  $("btnAudio").classList.toggle("nascosto", quaderno);
+  $("consegna").classList.toggle("nascosto", !quaderno);
+  $("risposte").classList.toggle("colonna", quaderno);
+  if (quaderno) {
+    coda = mescola(QUADERNO).slice(0, DOMANDE_PER_PARTITA).map(x => {
+      return { lunga: x, target: x.g };
+    });
+  } else if (liv <= 3) {
     coda = mescola(COPPIE).slice(0, DOMANDE_PER_PARTITA).map(c => {
       const target = Math.random() < 0.5 ? c[0] : c[1];
       return { singola: c[0], doppia: c[1], target };
@@ -248,7 +263,15 @@ function prossimaDomanda() {
   $("regola").classList.add("nascosto");
   $("btnAvanti").classList.add("nascosto");
 
-  if (livello === 1) {
+  if (livello === LIV_QUADERNO) {
+    // una parola giusta e le sbagliate: scegli quella scritta bene
+    mescola([d.lunga.g, ...d.lunga.s]).forEach(p => {
+      const b = document.createElement("button");
+      b.textContent = p;
+      b.onclick = () => rispondi(p === targetCorrente, b, targetCorrente);
+      $("risposte").appendChild(b);
+    });
+  } else if (livello === 1) {
     // due parole scritte, scegli quella che senti
     mescola([d.singola, d.doppia]).forEach(p => {
       const b = document.createElement("button");
@@ -290,7 +313,7 @@ function prossimaDomanda() {
     $("campo").focus();
   }
 
-  setTimeout(() => suonaParola(targetCorrente), 300);
+  if (livello !== LIV_QUADERNO) setTimeout(() => suonaParola(targetCorrente), 300);
 }
 
 function rispondi(giusta, bottone, soluzione) {
@@ -307,7 +330,7 @@ function rispondi(giusta, bottone, soluzione) {
   } else {
     $("feedback").textContent = "Si scrive: " + soluzione;
     $("feedback").className = "no";
-    suonaParola(soluzione);
+    if (livello !== LIV_QUADERNO) suonaParola(soluzione);
     // la parola torna in coda, ma non vale più il punto
     coda.push({ ...coppiaCorrente, primoTentativo: false });
   }
@@ -360,6 +383,8 @@ function finePartita() {
     $("fineMsg").textContent = "Hai sbloccato il livello " + (livello + 1) + "! 🔓";
   } else if (superato) {
     $("fineMsg").textContent = "Livello superato!";
+  } else if (livello === LIV_QUADERNO) {
+    $("fineMsg").textContent = "Rigioca: le parole cambiano ogni volta!";
   } else {
     $("fineMsg").textContent = "Ti servono 8 punti per sbloccare il prossimo livello. Riprova!";
   }
